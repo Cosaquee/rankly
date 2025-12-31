@@ -7,12 +7,19 @@ interface ComparisonScreenProps {
   onBack: () => void;
 }
 
+type ComparisonHistory = {
+  pair: [string, string];
+  previousRatings: Map<string, number>;
+};
+
 function ComparisonScreen({ names, onComplete, onBack }: ComparisonScreenProps) {
   const [ratings, setRatings] = useState<Map<string, number>>(() =>
     initializeRatings(names)
   );
   const [comparisonsCompleted, setComparisonsCompleted] = useState(0);
   const [currentPair, setCurrentPair] = useState<[string, string] | null>(null);
+  const [history, setHistory] = useState<ComparisonHistory[]>([]);
+  const [showDebug, setShowDebug] = useState(false);
 
   // Calculate minimum comparisons needed for reasonable accuracy
   // Using formula: 2 * n (each name gets compared at least twice)
@@ -38,7 +45,15 @@ function ComparisonScreen({ names, onComplete, onBack }: ComparisonScreenProps) 
     }
   }, [names]);
 
-  const handleChoice = (winner: string, loser: string) => {
+  const handleChoice = (winner: string, loser: string, isTie = false) => {
+    if (!currentPair) return;
+
+    // Save current state to history
+    setHistory(prev => [...prev, {
+      pair: currentPair,
+      previousRatings: new Map(ratings)
+    }]);
+
     // Update Elo ratings based on the matchup result
     const updatedRatings = new Map(ratings);
     const winnerRating = updatedRatings.get(winner) || 1500;
@@ -46,7 +61,8 @@ function ComparisonScreen({ names, onComplete, onBack }: ComparisonScreenProps) 
 
     const [newWinnerRating, newLoserRating] = calculateNewRatings(
       winnerRating,
-      loserRating
+      loserRating,
+      isTie
     );
 
     updatedRatings.set(winner, newWinnerRating);
@@ -57,6 +73,16 @@ function ComparisonScreen({ names, onComplete, onBack }: ComparisonScreenProps) 
 
     // Generate next random pair
     setCurrentPair(generateRandomPair());
+  };
+
+  const handleUndo = () => {
+    if (history.length === 0) return;
+
+    const lastEntry = history[history.length - 1];
+    setRatings(lastEntry.previousRatings);
+    setCurrentPair(lastEntry.pair);
+    setComparisonsCompleted(prev => prev - 1);
+    setHistory(prev => prev.slice(0, -1));
   };
 
   const handleFinish = () => {
@@ -72,6 +98,13 @@ function ComparisonScreen({ names, onComplete, onBack }: ComparisonScreenProps) 
     setRatings(initializeRatings(names));
     setComparisonsCompleted(0);
     setCurrentPair(generateRandomPair());
+    setHistory([]);
+  };
+
+  const getCurrentRankings = () => {
+    return Array.from(ratings.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, rating]) => ({ name, rating }));
   };
 
   if (!currentPair) {
@@ -120,39 +153,79 @@ function ComparisonScreen({ names, onComplete, onBack }: ComparisonScreenProps) 
             </div>
 
             {/* Control buttons */}
-            <div className="mt-4 flex gap-2">
-              <button
-                onClick={onBack}
-                className="flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium
-                           text-gray-700 hover:bg-gray-50 transition
-                           dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10"
-              >
-                ← Start Over
-              </button>
-              <button
-                onClick={handleReset}
-                className="flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium
-                           text-gray-700 hover:bg-gray-50 transition
-                           dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10"
-              >
-                Reset Comparisons
-              </button>
-              {comparisonsCompleted > 0 && (
+            <div className="mt-4 space-y-2">
+              <div className="flex gap-2">
                 <button
-                  onClick={handleFinish}
-                  className="flex-1 rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium
-                             text-white hover:bg-indigo-700 transition
-                             disabled:opacity-50 disabled:cursor-not-allowed"
-                  disabled={comparisonsCompleted === 0}
+                  onClick={onBack}
+                  className="flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium
+                             text-gray-700 hover:bg-gray-50 transition
+                             dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10"
                 >
-                  Show Results Now
+                  ← Start Over
                 </button>
-              )}
+                <button
+                  onClick={handleReset}
+                  className="flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium
+                             text-gray-700 hover:bg-gray-50 transition
+                             dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10"
+                >
+                  Reset Comparisons
+                </button>
+                {comparisonsCompleted > 0 && (
+                  <button
+                    onClick={handleFinish}
+                    className="flex-1 rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium
+                               text-white hover:bg-indigo-700 transition
+                               disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={comparisonsCompleted === 0}
+                  >
+                    Show Results Now
+                  </button>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  onClick={handleUndo}
+                  disabled={history.length === 0}
+                  className="flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium
+                             text-gray-700 hover:bg-gray-50 transition
+                             dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10
+                             disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  ↶ Undo Last
+                </button>
+                <button
+                  onClick={() => setShowDebug(!showDebug)}
+                  className="flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium
+                             text-gray-700 hover:bg-gray-50 transition
+                             dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10"
+                >
+                  {showDebug ? 'Hide' : 'Show'} Rankings
+                </button>
+              </div>
             </div>
           </div>
 
+          {/* Debug rankings */}
+          {showDebug && (
+            <div className="px-6 py-4 bg-gray-50 dark:bg-gray-900/50">
+              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                Current Rankings (Debug)
+              </h3>
+              <ol className="space-y-1 text-xs">
+                {getCurrentRankings().map(({ name, rating }, index) => (
+                  <li key={name} className="flex justify-between text-gray-600 dark:text-gray-400">
+                    <span>{index + 1}. {name}</span>
+                    <span className="font-mono">{Math.round(rating)}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
           {/* Comparison options */}
-          <div className="p-6">
+          <div className="p-6 space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <button
                 onClick={() => handleChoice(option1, option2)}
@@ -186,6 +259,18 @@ function ComparisonScreen({ names, onComplete, onBack }: ComparisonScreenProps) 
                 </div>
               </button>
             </div>
+
+            {/* Tie button */}
+            <button
+              onClick={() => handleChoice(option1, option2, true)}
+              className="w-full rounded-lg border-2 border-gray-200 bg-gray-50 px-4 py-3 text-center
+                         text-sm font-medium text-gray-700 transition-all
+                         hover:border-gray-300 hover:bg-gray-100
+                         dark:border-white/10 dark:bg-white/5 dark:text-gray-300
+                         dark:hover:border-white/20 dark:hover:bg-white/10"
+            >
+              Can't decide - It's a tie
+            </button>
           </div>
         </div>
       </div>
