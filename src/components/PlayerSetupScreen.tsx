@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocale } from '../locales';
 
 interface PlayerSetupScreenProps {
   onComplete: (playerNames: string[]) => void;
@@ -6,12 +7,13 @@ interface PlayerSetupScreenProps {
 }
 
 function PlayerSetupScreen({ onComplete, onBack }: PlayerSetupScreenProps) {
+  const { t } = useLocale();
   const [playerCount, setPlayerCount] = useState<number | null>(null);
   const [playerNames, setPlayerNames] = useState<string[]>([]);
 
   const handlePlayerCountSelect = (count: number) => {
     setPlayerCount(count);
-    setPlayerNames(Array(count).fill('').map((_, i) => `Player ${i + 1}`));
+    setPlayerNames(Array(count).fill('').map((_, i) => t.player(i + 1)));
   };
 
   const handleNameChange = (index: number, name: string) => {
@@ -39,10 +41,10 @@ function PlayerSetupScreen({ onComplete, onBack }: PlayerSetupScreenProps) {
 
             <div className="px-6 py-5">
               <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
-                How many players?
+                {t.howManyPlayers}
               </h1>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Choose the number of people who will rank
+                {t.choosePlayerCount}
               </p>
             </div>
 
@@ -67,7 +69,7 @@ function PlayerSetupScreen({ onComplete, onBack }: PlayerSetupScreenProps) {
                 onClick={onBack}
                 className="w-full mt-4 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
               >
-                ← Back
+                {t.back}
               </button>
             </div>
           </div>
@@ -85,10 +87,10 @@ function PlayerSetupScreen({ onComplete, onBack }: PlayerSetupScreenProps) {
 
           <div className="px-6 py-5">
             <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
-              Enter player names
+              {t.enterPlayerNames}
             </h1>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              {playerCount} players
+              {t.players(playerCount!)}
             </p>
           </div>
 
@@ -99,14 +101,14 @@ function PlayerSetupScreen({ onComplete, onBack }: PlayerSetupScreenProps) {
                   htmlFor={`player-${index}`}
                   className="block text-sm font-medium text-gray-900 dark:text-white mb-2"
                 >
-                  Player {index + 1}
+                  {t.player(index + 1)}
                 </label>
                 <input
                   id={`player-${index}`}
                   type="text"
                   value={name}
                   onChange={e => handleNameChange(index, e.target.value)}
-                  placeholder={`Player ${index + 1}`}
+                  placeholder={t.player(index + 1)}
                   className="block w-full rounded-lg border border-gray-300
                              bg-white px-3 py-2 text-sm text-gray-900
                              placeholder:text-gray-400
@@ -125,7 +127,7 @@ function PlayerSetupScreen({ onComplete, onBack }: PlayerSetupScreenProps) {
                            text-gray-700 hover:bg-gray-50 transition
                            dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10"
               >
-                ← Back
+                {t.back}
               </button>
               <button
                 onClick={handleStart}
@@ -134,7 +136,7 @@ function PlayerSetupScreen({ onComplete, onBack }: PlayerSetupScreenProps) {
                            text-white hover:bg-indigo-700 transition
                            disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Start Ranking
+                {t.startRankingButton}
               </button>
             </div>
           </div>

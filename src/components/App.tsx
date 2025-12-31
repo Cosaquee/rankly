@@ -4,11 +4,14 @@ import ResultsScreen from './ResultsScreen';
 import PlayerSetupScreen from './PlayerSetupScreen';
 import MultiplayerComparisonScreen from './MultiplayerComparisonScreen';
 import MultiplayerResultsScreen from './MultiplayerResultsScreen';
+import LanguageSwitcher from './LanguageSwitcher';
+import { useLocale } from '../locales';
 
 type Screen = 'input' | 'mode-select' | 'player-setup' | 'comparison' | 'multiplayer-comparison' | 'results' | 'multiplayer-results';
 type Player = { name: string; rankings: string[] };
 
 function App() {
+  const { t } = useLocale();
   const [input, setInput] = useState('');
   const [screen, setScreen] = useState<Screen>('input');
   const [rankings, setRankings] = useState<string[]>([]);
@@ -123,11 +126,14 @@ function App() {
                           dark:outline dark:-outline-offset-1 dark:outline-white/10">
 
             <div className="px-6 py-5">
-              <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
-                Choose Mode
-              </h1>
+              <div className="flex items-center justify-between">
+                <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
+                  {t.chooseMode}
+                </h1>
+                <LanguageSwitcher />
+              </div>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                {names.length} names ready to rank
+                {t.namesReady(names.length)}
               </p>
             </div>
 
@@ -139,10 +145,10 @@ function App() {
                            dark:border-white/10 dark:bg-white/5 dark:hover:border-indigo-500"
               >
                 <div className="text-xl font-semibold text-gray-900 dark:text-white">
-                  Single Player
+                  {t.singlePlayer}
                 </div>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  Rank items by yourself
+                  {t.singlePlayerDesc}
                 </p>
               </button>
 
@@ -153,10 +159,10 @@ function App() {
                            dark:border-white/10 dark:bg-white/5 dark:hover:border-indigo-500"
               >
                 <div className="text-xl font-semibold text-gray-900 dark:text-white">
-                  Multiplayer
+                  {t.multiplayer}
                 </div>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  Pass device - everyone ranks, then compare
+                  {t.multiplayerDesc}
                 </p>
               </button>
 
@@ -164,7 +170,7 @@ function App() {
                 onClick={handleBack}
                 className="w-full mt-4 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
               >
-                ← Back
+                {t.back}
               </button>
             </div>
           </div>
@@ -182,12 +188,17 @@ function App() {
 
           {/* Header */}
           <div className="px-6 py-5">
-            <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
-              Name Ranker
-            </h1>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Decide by comparison, not debate
-            </p>
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
+                  {t.appTitle}
+                </h1>
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  {t.appSubtitle}
+                </p>
+              </div>
+              <LanguageSwitcher />
+            </div>
           </div>
 
           {/* Content */}
@@ -197,7 +208,7 @@ function App() {
                 htmlFor="names"
                 className="block text-sm font-medium text-gray-900 dark:text-white"
               >
-                Enter names (one per line)
+                {t.enterNames}
               </label>
 
               <textarea
@@ -205,7 +216,7 @@ function App() {
                 rows={6}
                 value={input}
                 onChange={e => setInput(e.target.value)}
-                placeholder={`Emma\nOlivia\nLiam\nNoah\nAva`}
+                placeholder={t.namePlaceholder}
                 className="mt-2 block w-full rounded-lg border border-gray-300
                            bg-white px-3 py-2 text-sm text-gray-900
                            placeholder:text-gray-400
@@ -218,7 +229,7 @@ function App() {
 
             <div className="flex items-center justify-between">
               <span className="text-sm text-gray-400">
-                {names.length} name{names.length === 1 ? '' : 's'}
+                {t.nameCount(names.length)}
               </span>
 
               <button
@@ -229,7 +240,7 @@ function App() {
                            hover:bg-indigo-700 transition
                            disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Start ranking
+                {t.startRanking}
               </button>
             </div>
           </div>
