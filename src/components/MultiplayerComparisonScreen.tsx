@@ -31,7 +31,18 @@ function MultiplayerComparisonScreen({
   const [history, setHistory] = useState<ComparisonHistory[]>([]);
   const [showDebug, setShowDebug] = useState(false);
 
-  const minComparisons = Math.min(names.length * 2, names.length * (names.length - 1) / 2);
+  const calculateMinComparisons = (names: string[]) => {
+    const n = names.length;
+    return Math.ceil(n * Math.log2(n));
+  };
+
+  const recommendedComparisons = (names: string[]) => {
+    const n = names.length;
+    return Math.ceil(1.5 * n * Math.log2(n));
+  };
+
+  const minComparisons = calculateMinComparisons(names);
+  const recComparisons = recommendedComparisons(names);
 
   const generateRandomPair = (): [string, string] => {
     const idx1 = Math.floor(Math.random() * names.length);
@@ -114,7 +125,15 @@ function MultiplayerComparisonScreen({
   }
 
   const [option1, option2] = currentPair;
-  const progress = Math.min((comparisonsCompleted / minComparisons) * 100, 100);
+
+  // Calculate progress percentages relative to the full recommended range
+  const totalProgress = (comparisonsCompleted / recComparisons) * 100;
+  const minThreshold = (minComparisons / recComparisons) * 100;
+
+  // Split progress into two parts: before min and after min
+  const minProgress = Math.min(totalProgress, minThreshold);
+  const bonusProgress = Math.max(0, totalProgress - minThreshold);
+
   const canFinish = comparisonsCompleted >= minComparisons;
 
   return (
@@ -147,15 +166,45 @@ function MultiplayerComparisonScreen({
 
             {/* Progress bar */}
             <div className="mt-4">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
+              <div className="relative h-3 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
+                {/* Minimum threshold marker */}
                 <div
-                  className="h-full bg-indigo-600 transition-all duration-300"
-                  style={{ width: `${progress}%` }}
+                  className="absolute top-0 bottom-0 w-0.5 bg-gray-400 dark:bg-gray-500 z-10"
+                  style={{ left: `${minThreshold}%` }}
                 />
+
+                {/* Progress to minimum (indigo) */}
+                <div
+                  className="absolute top-0 left-0 h-full bg-indigo-600 transition-all duration-300"
+                  style={{ width: `${minProgress}%` }}
+                />
+
+                {/* Progress beyond minimum (teal) - positioned right after indigo */}
+                {bonusProgress > 0 && (
+                  <div
+                    className="absolute top-0 h-full bg-teal-500 transition-all duration-300"
+                    style={{
+                      left: `${minProgress}%`,
+                      width: `${bonusProgress}%`
+                    }}
+                  />
+                )}
               </div>
+
+              <div className="mt-2 flex justify-between text-xs text-gray-500 dark:text-gray-400">
+                <span>0</span>
+                <span className="font-medium">Min: {minComparisons}</span>
+                <span>Rec: {recComparisons}</span>
+              </div>
+
               {!canFinish && (
-                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                   Complete {minComparisons - comparisonsCompleted} more to continue
+                </p>
+              )}
+              {canFinish && comparisonsCompleted < recComparisons && (
+                <p className="mt-1 text-xs text-teal-600 dark:text-teal-400">
+                  {recComparisons - comparisonsCompleted} more for recommended accuracy
                 </p>
               )}
             </div>
